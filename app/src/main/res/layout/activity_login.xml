@@ -34,7 +34,7 @@
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Tên đăng nhập (vd: hung)"
+            android:hint="Tên đăng nhập"
             app:boxStrokeColor="@color/purple_primary"
             app:hintTextColor="@color/purple_primary">
 
@@ -51,7 +51,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Mật khẩu (vd: 123456)"
+            android:hint="Mật khẩu"
             app:boxStrokeColor="@color/purple_primary"
             app:endIconMode="password_toggle"
             app:hintTextColor="@color/purple_primary">

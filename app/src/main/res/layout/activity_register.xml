@@ -105,7 +105,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="24dp"
             android:backgroundTint="@color/purple_primary"
-            android:text="Tiếp tục chọn chủ đề"
+            android:text="Đăng ký"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -116,7 +116,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:padding="8dp"
-            android:text="Đã có tài khoản? Quay lại đăng nhập"
+            android:text="Đã có tài khoản? Đăng nhập"
             android:textColor="@color/purple_primary"
             android:textSize="15sp" />
     </LinearLayout>
