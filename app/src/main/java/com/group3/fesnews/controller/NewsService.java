@@ -62,11 +62,7 @@ public class NewsService {
                 .whereEqualTo("status", "APPROVED")
                 .whereEqualTo("fesId", fesId)
                 .get()
-                .addOnSuccessListener(snap -> {
-                    List<News> list = toNewsList(snap);
-                    Collections.sort(list, (a, b) -> Long.compare(b.getPublishedAt(), a.getPublishedAt()));
-                    if (callback != null) callback.onSuccess(list);
-                })
+                .addOnSuccessListener(snap -> deliverNews(snap, callback))
                 .addOnFailureListener(e -> {
                     if (callback != null) callback.onError(e);
                 });
@@ -81,19 +77,17 @@ public class NewsService {
         Map<String, Object> updates = new HashMap<>();
         updates.put("status", "APPROVED");
         if (fesId != null) updates.put("fesId", fesId);
-        db.collection(COLLECTION_NEWS).document(newsId)
-                .update(updates)
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        updateNews(newsId, updates, callback);
     }
 
     public void rejectNews(String newsId, Callback<Void> callback) {
-        db.collection(COLLECTION_NEWS).document(newsId)
-                .update("status", "REJECTED")
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("status", "REJECTED");
+        updateNews(newsId, updates, callback);
+    }
+
+    private void updateNews(String newsId, Map<String, Object> updates, Callback<Void> callback) {
+        db.collection(COLLECTION_NEWS).document(newsId).update(updates)
                 .addOnSuccessListener(unused -> {
                     if (callback != null) callback.onSuccess(null);
                 })
@@ -106,14 +100,16 @@ public class NewsService {
         db.collection(COLLECTION_NEWS)
                 .whereEqualTo("status", status)
                 .get()
-                .addOnSuccessListener(snap -> {
-                    List<News> list = toNewsList(snap);
-                    Collections.sort(list, (a, b) -> Long.compare(b.getPublishedAt(), a.getPublishedAt()));
-                    if (callback != null) callback.onSuccess(list);
-                })
+                .addOnSuccessListener(snap -> deliverNews(snap, callback))
                 .addOnFailureListener(e -> {
                     if (callback != null) callback.onError(e);
                 });
+    }
+
+    private void deliverNews(QuerySnapshot snap, Callback<List<News>> callback) {
+        List<News> list = toNewsList(snap);
+        Collections.sort(list, (a, b) -> Long.compare(b.getPublishedAt(), a.getPublishedAt()));
+        if (callback != null) callback.onSuccess(list);
     }
 
     private List<News> toNewsList(QuerySnapshot snap) {

@@ -110,26 +110,23 @@ public class FirebaseFesRepo implements FestivalRepository {
 
     @Override
     public void addFestival(Festival festival, Callback<Void> callback) {
-        String docId = (festival.getId() == null || festival.getId().isEmpty())
-                ? db.collection(COLLECTION_FESTIVALS).document().getId()
-                : festival.getId();
-        festival.setId(docId);
-        festival.setUpdatedAt(System.currentTimeMillis());
-
-        db.collection(COLLECTION_FESTIVALS).document(docId)
-                .set(festival)
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        saveFestival(festival, true, callback);
     }
 
     @Override
     public void updateFestival(Festival festival, Callback<Void> callback) {
+        saveFestival(festival, false, callback);
+    }
+
+    private void saveFestival(Festival festival, boolean createIfMissing, Callback<Void> callback) {
+        String docId = festival.getId();
+        if (createIfMissing && (docId == null || docId.isEmpty())) {
+            docId = db.collection(COLLECTION_FESTIVALS).document().getId();
+            festival.setId(docId);
+        }
         festival.setUpdatedAt(System.currentTimeMillis());
-        db.collection(COLLECTION_FESTIVALS).document(festival.getId())
+
+        db.collection(COLLECTION_FESTIVALS).document(docId)
                 .set(festival)
                 .addOnSuccessListener(unused -> {
                     if (callback != null) callback.onSuccess(null);

@@ -39,14 +39,7 @@ public class AccountService {
     public void login(String email, String password, Callback<Account> callback) {
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
-                    FirebaseUser user = authResult.getUser();
-                    if (user == null) {
-                        callback.onError(new Exception("Thất bại!"));
-                        return;
-                    }
-                    Account acc = getOrCreateLocalAccount(user, null, null);
-                    SessionManager.getInstance().login(acc);
-                    callback.onSuccess(acc);
+                    completeAuthentication(authResult.getUser(), null, null, callback, "Thất bại!");
                 })
                 .addOnFailureListener(e -> callback.onError(new Exception("Email hoặc mật khẩu không đúng!")));
     }
@@ -65,10 +58,7 @@ public class AccountService {
                             .setDisplayName(fullName)
                             .build();
                     user.updateProfile(profileUpdates);
-
-                    Account acc = getOrCreateLocalAccount(user, fullName, username);
-                    SessionManager.getInstance().login(acc);
-                    callback.onSuccess(acc);
+                    completeAuthentication(user, fullName, username, callback, "Tạo tài khoản không thành công!");
                 })
                 .addOnFailureListener(callback::onError);
     }
@@ -78,14 +68,7 @@ public class AccountService {
         AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
         auth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
-                    FirebaseUser user = authResult.getUser();
-                    if (user == null) {
-                        callback.onError(new Exception("Đăng nhập Google thất bại!"));
-                        return;
-                    }
-                    Account acc = getOrCreateLocalAccount(user, null, null);
-                    SessionManager.getInstance().login(acc);
-                    callback.onSuccess(acc);
+                    completeAuthentication(authResult.getUser(), null, null, callback, "Đăng nhập Google thất bại!");
                 })
                 .addOnFailureListener(callback::onError);
     }
@@ -134,6 +117,17 @@ public class AccountService {
     public void logout() {
         auth.signOut();
         SessionManager.getInstance().logout();
+    }
+
+    private void completeAuthentication(FirebaseUser user, String customName, String customUsername,
+                                        Callback<Account> callback, String missingUserMessage) {
+        if (user == null) {
+            callback.onError(new Exception(missingUserMessage));
+            return;
+        }
+        Account account = getOrCreateLocalAccount(user, customName, customUsername);
+        SessionManager.getInstance().login(account);
+        callback.onSuccess(account);
     }
 
     // --- Save and read account - SharedPreferences ---
