@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AccountService {
-    private static final String PREF_PROFILE = "fesnews_user_profiles";
+    private static final String PREF_PROFILE = "user_profiles";
     private final FirebaseAuth auth = FirebaseAuth.getInstance();
     private final SharedPreferences prefs;
 
@@ -27,76 +27,74 @@ public class AccountService {
                 .getSharedPreferences(PREF_PROFILE, Context.MODE_PRIVATE);
     }
 
-    // Khôi phục phiên đăng nhập khi mở lại app (dùng trong MainActivity)
     public void restoreSession() {
-        FirebaseUser fbUser = auth.getCurrentUser();
-        if (fbUser != null && !SessionManager.getInstance().isLoggedIn()) {
-            Account acc = getOrCreateLocalAccount(fbUser, null, null);
+        FirebaseUser user = auth.getCurrentUser();
+        if (user != null && !SessionManager.getInstance().isLoggedIn()) {
+            Account acc = getOrCreateLocalAccount(user, null, null);
             SessionManager.getInstance().login(acc);
         }
     }
 
-    // 1. Đăng nhập Email / Password
+    // Sign in with email+password
     public void login(String email, String password, Callback<Account> callback) {
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
-                    FirebaseUser fbUser = authResult.getUser();
-                    if (fbUser == null) {
-                        callback.onError(new Exception("Không lấy được thông tin tài khoản!"));
+                    FirebaseUser user = authResult.getUser();
+                    if (user == null) {
+                        callback.onError(new Exception("Thất bại!"));
                         return;
                     }
-                    Account acc = getOrCreateLocalAccount(fbUser, null, null);
+                    Account acc = getOrCreateLocalAccount(user, null, null);
                     SessionManager.getInstance().login(acc);
                     callback.onSuccess(acc);
                 })
-                .addOnFailureListener(e -> callback.onError(new Exception("Sai email hoặc mật khẩu!")));
+                .addOnFailureListener(e -> callback.onError(new Exception("Email hoặc mật khẩu không đúng!")));
     }
 
-    // 2. Đăng ký Email / Password
+    // Register
     public void register(String fullName, String username, String email, String password, Callback<Account> callback) {
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
-                    FirebaseUser fbUser = authResult.getUser();
-                    if (fbUser == null) {
-                        callback.onError(new Exception("Tạo tài khoản thất bại!"));
+                    FirebaseUser user = authResult.getUser();
+                    if (user == null) {
+                        callback.onError(new Exception("Tạo tài khoản không thành công!"));
                         return;
                     }
-                    // Cập nhật luôn displayName lên Firebase Auth
+                    // Update display name, btw
                     UserProfileChangeRequest profileUpdates = new UserProfileChangeRequest.Builder()
                             .setDisplayName(fullName)
                             .build();
-                    fbUser.updateProfile(profileUpdates);
+                    user.updateProfile(profileUpdates);
 
-                    Account acc = getOrCreateLocalAccount(fbUser, fullName, username);
+                    Account acc = getOrCreateLocalAccount(user, fullName, username);
                     SessionManager.getInstance().login(acc);
                     callback.onSuccess(acc);
                 })
                 .addOnFailureListener(callback::onError);
     }
 
-    // 3. Đăng nhập / Tự tạo tài khoản với Google ID Token
+    // Sign in with gg
     public void loginWithGoogle(String idToken, Callback<Account> callback) {
         AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
         auth.signInWithCredential(credential)
                 .addOnSuccessListener(authResult -> {
-                    FirebaseUser fbUser = authResult.getUser();
-                    if (fbUser == null) {
+                    FirebaseUser user = authResult.getUser();
+                    if (user == null) {
                         callback.onError(new Exception("Đăng nhập Google thất bại!"));
                         return;
                     }
-                    Account acc = getOrCreateLocalAccount(fbUser, null, null);
+                    Account acc = getOrCreateLocalAccount(user, null, null);
                     SessionManager.getInstance().login(acc);
                     callback.onSuccess(acc);
                 })
                 .addOnFailureListener(callback::onError);
     }
 
-    // 4. Cập nhật tên hiển thị (và ảnh đại diện nếu có)
     public void updateProfile(String newName, String newAvatarUrl, Callback<Account> callback) {
-        FirebaseUser fbUser = auth.getCurrentUser();
+        FirebaseUser user = auth.getCurrentUser();
         Account current = SessionManager.getInstance().getCurrentUser();
-        if (fbUser == null || current == null) {
-            if (callback != null) callback.onError(new Exception("Chưa đăng nhập!"));
+        if (user == null || current == null) {
+            if (callback != null) callback.onError(new Exception("Bạn chưa đăng nhập!"));
             return;
         }
 
@@ -106,7 +104,7 @@ public class AccountService {
             builder.setPhotoUri(Uri.parse(newAvatarUrl));
         }
 
-        fbUser.updateProfile(builder.build())
+        user.updateProfile(builder.build())
                 .addOnSuccessListener(unused -> {
                     current.setName(newName);
                     if (newAvatarUrl != null && !newAvatarUrl.isEmpty()) {
@@ -120,14 +118,13 @@ public class AccountService {
                 });
     }
 
-    // 5. Cập nhật danh sách chủ đề quan tâm
     public void updateInterestedCategories(Account account, List<CategoryEnum> categories, Callback<Void> callback) {
         account.setInterestedCat(categories);
         saveLocalAccount(account);
         if (callback != null) callback.onSuccess(null);
     }
 
-    // 6. Quên mật khẩu
+    // Forgot password
     public void sendPasswordReset(String email, Callback<Void> callback) {
         auth.sendPasswordResetEmail(email)
                 .addOnSuccessListener(unused -> callback.onSuccess(null))
@@ -139,11 +136,10 @@ public class AccountService {
         SessionManager.getInstance().logout();
     }
 
-    // --- Lưu & đọc thông tin Account theo UID bằng SharedPreferences ---
-
-    private Account getOrCreateLocalAccount(FirebaseUser fbUser, String customName, String customUsername) {
-        String uid = fbUser.getUid();
-        String email = fbUser.getEmail() != null ? fbUser.getEmail() : "";
+    // --- Save and read account - SharedPreferences ---
+    private Account getOrCreateLocalAccount(FirebaseUser user, String customName, String customUsername) {
+        String uid = user.getUid();
+        String email = user.getEmail() != null ? user.getEmail() : "";
 
         if (prefs.contains(uid + "_username")) {
             String username = prefs.getString(uid + "_username", "");
@@ -166,9 +162,9 @@ public class AccountService {
 
         String name = (customName != null && !customName.isEmpty())
                 ? customName
-                : (fbUser.getDisplayName() != null && !fbUser.getDisplayName().isEmpty() ? fbUser.getDisplayName() : username);
+                : (user.getDisplayName() != null && !user.getDisplayName().isEmpty() ? user.getDisplayName() : username);
 
-        String avatarUrl = fbUser.getPhotoUrl() != null ? fbUser.getPhotoUrl().toString() : "";
+        String avatarUrl = user.getPhotoUrl() != null ? user.getPhotoUrl().toString() : "";
         Role role = email.toLowerCase().startsWith("admin") ? Role.ADMIN : Role.USER;
 
         Account newAcc = new Account(uid, username, name, role, email, avatarUrl, new ArrayList<>());

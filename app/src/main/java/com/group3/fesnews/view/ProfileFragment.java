@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -25,6 +26,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.group3.fesnews.R;
 import com.group3.fesnews.controller.AccountService;
+import com.group3.fesnews.controller.ImageLoader;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
@@ -35,6 +37,7 @@ public class ProfileFragment extends Fragment {
     private TextView tvProfileName, tvProfileUsername;
     private ChipGroup chipGroupProfile;
     private AccountService accountService;
+    private ImageView imgAvatar;
 
     @Nullable
     @Override
@@ -47,6 +50,13 @@ public class ProfileFragment extends Fragment {
         tvProfileName = view.findViewById(R.id.tv_profile_name);
         tvProfileUsername = view.findViewById(R.id.tv_profile_username);
         chipGroupProfile = view.findViewById(R.id.chip_group_profile_topics);
+        imgAvatar = view.findViewById(R.id.img_profile_avatar);
+        view.findViewById(R.id.layout_avatar_picker).setOnClickListener(v -> showChangeAvatarDialog());
+        view.findViewById(R.id.tv_edit_topics).setOnClickListener(v -> {
+            if (SessionManager.getInstance().isLoggedIn()) {
+                startActivity(new Intent(requireContext(), SelectTopicActivity.class));
+            }
+        });
 
         Button btnProfileGoLogin = view.findViewById(R.id.btn_profile_go_login);
         Button btnEditProfile = view.findViewById(R.id.btn_edit_profile);
@@ -90,7 +100,48 @@ public class ProfileFragment extends Fragment {
             tvProfileName.setText(user.getName());
             tvProfileUsername.setText("@" + user.getUsername() + " • " + user.getEmail());
             loadSelectedTopics(user);
+            ImageLoader.load(user.getAvatarUrl(), imgAvatar, R.drawable.baseline_account_circle_24);
         }
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) refreshUI();
+    }
+
+    private void showChangeAvatarDialog() {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        EditText edtUrl = new EditText(requireContext());
+        edtUrl.setHint("Dán đường dẫn (URL) ảnh đại diện...");
+        edtUrl.setText(user.getAvatarUrl());
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Đổi ảnh đại diện")
+                .setView(edtUrl)
+                .setPositiveButton("Lưu", (dialog, which) -> {
+                    String url = edtUrl.getText().toString().trim();
+                    if (!url.isEmpty() && !android.util.Patterns.WEB_URL.matcher(url).matches()) {
+                        Toast.makeText(requireContext(), "Đường dẫn ảnh không hợp lệ!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    accountService.updateProfile(user.getName(), url, new Callback<Account>() {
+                        @Override
+                        public void onSuccess(Account result) {
+                            refreshUI();
+                            Toast.makeText(requireContext(), "Đã cập nhật ảnh đại diện!", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            Toast.makeText(requireContext(), "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
     private void loadSelectedTopics(Account user) {

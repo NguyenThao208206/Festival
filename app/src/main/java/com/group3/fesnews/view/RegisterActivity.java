@@ -51,7 +51,8 @@ public class RegisterActivity extends AppCompatActivity {
                 public void onSuccess(Account result) {
                     binding.btnRegister.setEnabled(true);
                     Toast.makeText(RegisterActivity.this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
-                    finish(); // Redirect to Home
+                    startActivity(new Intent(RegisterActivity.this, SelectTopicActivity.class));
+                    finish();
                 }
 
                 @Override

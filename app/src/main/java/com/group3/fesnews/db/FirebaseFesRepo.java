@@ -4,13 +4,16 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.group3.fesnews.model.Address;
 import com.group3.fesnews.model.CategoryEnum;
+import com.group3.fesnews.model.FesActivity;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.Location;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class FirebaseFesRepo implements FestivalRepository {
     private static final String COLLECTION_FESTIVALS = "festivals";
@@ -65,22 +68,44 @@ public class FirebaseFesRepo implements FestivalRepository {
 
     @Override
     public void getRelatedFestivals(Festival festival, Callback<List<Festival>> callback) {
+        String cat = festival.getCat() != null ? festival.getCat().name() : CategoryEnum.TRADITIONAL.name();
+        String prov = (festival.getLocation() != null && festival.getLocation().getAddress() != null)
+                ? festival.getLocation().getAddress().getProvince() : null;
+        Map<String, Festival> merged = new LinkedHashMap<>();
+
         db.collection(COLLECTION_FESTIVALS)
-                .whereEqualTo("cat", festival.getCat() != null ? festival.getCat().name() : CategoryEnum.TRADITIONAL.name())
+                .whereEqualTo("cat", cat)
                 .limit(6)
                 .get()
-                .addOnSuccessListener(querySnapshot -> {
-                    List<Festival> related = new ArrayList<>();
-                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                        Festival item = doc.toObject(Festival.class);
-                        if (item != null && !doc.getId().equals(festival.getId())) {
-                            item.setId(doc.getId());
-                            related.add(item);
-                        }
+                .addOnSuccessListener(byCat -> {
+                    collectRelated(byCat.getDocuments(), festival, merged);
+                    if (prov == null || prov.trim().isEmpty()) {
+                        callback.onSuccess(new ArrayList<>(merged.values()));
+                        return;
                     }
-                    callback.onSuccess(related);
+                    // local area fes
+                    db.collection(COLLECTION_FESTIVALS)
+                            .whereEqualTo("location.address.province", prov)
+                            .limit(6)
+                            .get()
+                            .addOnSuccessListener(byProv -> {
+                                collectRelated(byProv.getDocuments(), festival, merged);
+                                callback.onSuccess(new ArrayList<>(merged.values()));
+                            })
+                            .addOnFailureListener(e -> callback.onSuccess(new ArrayList<>(merged.values())));
                 })
                 .addOnFailureListener(callback::onError);
+    }
+
+    private void collectRelated(List<DocumentSnapshot> docs, Festival self, Map<String, Festival> out) {
+        for (DocumentSnapshot doc : docs) {
+            if (doc.getId().equals(self.getId())) continue;
+            Festival item = doc.toObject(Festival.class);
+            if (item != null) {
+                item.setId(doc.getId());
+                out.put(doc.getId(), item);
+            }
+        }
     }
 
     @Override
@@ -158,6 +183,16 @@ public class FirebaseFesRepo implements FestivalRepository {
         return true;
     }
 
+    private List<FesActivity> seedActivities(long start, String... names) {
+        List<FesActivity> list = new ArrayList<>();
+        long hour = 3600000L;
+        for (int i = 0; i < names.length; i++) {
+            long t = start + i * 86400000L;
+            list.add(new FesActivity("act_" + i + "_" + start, names[i], "", t, t + 3 * hour));
+        }
+        return list;
+    }
+
     private List<Festival> createSeedFestivals() {
         List<Festival> list = new ArrayList<>();
         long now = System.currentTimeMillis();
@@ -169,7 +204,7 @@ public class FirebaseFesRepo implements FestivalRepository {
                 now + 86400000L * 10,
                 "Lễ hội truyền thống cấp quốc gia tưởng nhớ công lao dựng nước của các Vua Hùng tại Khu di tích lịch sử Đền Hùng, Phú Thọ.",
                 "https://images.unsplash.com/photo-1528127269322-539801943592?w=800",
-                new ArrayList<>(),
+                seedActivities(now + 86400000L * 5, "Lễ dâng hương", "Lễ rước kiệu", "Hội thi hát Xoan"),
                 now,
                 new Location(21.3665, 105.3235, "Đền Hùng, Phú Thọ", new Address("", "", "Hy Cương", "Việt Trì", "Phú Thọ"))
         ));
@@ -181,7 +216,7 @@ public class FirebaseFesRepo implements FestivalRepository {
                 now + 86400000L * 9,
                 "Sự kiện văn hóa du lịch đặc sắc tôn vinh nghề trồng hoa Đà Lạt với không gian hoa quanh hồ Xuân Hương và diễu hành nghệ thuật.",
                 "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-                new ArrayList<>(),
+                seedActivities(now + 86400000L * 2, "Lễ khai mạc", "Triển lãm hoa", "Diễu hành xe hoa"),
                 now,
                 new Location(11.9404, 108.4583, "Quảng trường Lâm Viên", new Address("", "", "Phường 10", "Đà Lạt", "Lâm Đồng"))
         ));
@@ -193,7 +228,7 @@ public class FirebaseFesRepo implements FestivalRepository {
                 now + 86400000L * 30,
                 "Những màn trình diễn pháo hoa nghệ thuật kết hợp âm nhạc đỉnh cao bên bờ sông Hàn thơ mộng.",
                 "https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?w=800",
-                new ArrayList<>(),
+                seedActivities(now + 86400000L * 15, "Lễ khai mạc", "Đêm pháo hoa", "Lễ bế mạc"),
                 now,
                 new Location(16.0718, 108.2240, "Sông Hàn, Đà Nẵng", new Address("", "", "Hải Châu", "Hải Châu", "Đà Nẵng"))
         ));

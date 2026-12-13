@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-         android:layout_width="match_parent"
-         android:layout_height="match_parent"
-         android:background="@color/bg_surface"
-         android:fillViewport="true">
+                                       android:layout_width="match_parent"
+                                       android:layout_height="match_parent"
+                                       android:background="@color/bg_surface"
+                                       android:fillViewport="true">
 
     <LinearLayout
             android:layout_width="match_parent"
@@ -29,6 +29,14 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+        <TextView
+                android:id="@+id/tv_invitations_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
         <LinearLayout
                 android:id="@+id/layout_invitations_container"
                 android:layout_width="match_parent"
@@ -44,6 +52,15 @@
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
+
+        <TextView
+                android:id="@+id/tv_bookmarks_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_bookmarked_festivals"

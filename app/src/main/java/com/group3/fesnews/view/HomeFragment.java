@@ -1,5 +1,6 @@
 package com.group3.fesnews.view;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -39,6 +40,7 @@ public class HomeFragment extends Fragment {
     private ProgressBar progressHome;
     private RecyclerView rvRecommended, rvFeatured;
     private ChipGroup chipGroupCategories;
+    private FeaturedFestivalAdapter featuredAdapter;
 
     private final FesService fesService = new FesService(new FirebaseFesRepo());
     private final BookmarkService bookmarkService = new BookmarkService();
@@ -65,29 +67,32 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        view.findViewById(R.id.btn_home_search).setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).switchToTab(R.id.search);
-            }
-        });
-
         setupCategoryChips();
         loadFestivals(null);
         return view;
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     @Override
     public void onResume() {
         super.onResume();
         updateHeaderAuthState();
+        if (featuredAdapter != null) featuredAdapter.notifyDataSetChanged();
     }
 
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) onResume();
+    }
+
+    @SuppressLint("SetTextI18n")
     private void updateHeaderAuthState() {
         Account user = SessionManager.getInstance().getCurrentUser();
         if (user == null) {
             btnHeaderLogin.setVisibility(View.VISIBLE);
-            tvHomeGreeting.setText("Xin chào Bạn mới 👋");
-            tvHomeAvatar.setText("KH");
+            tvHomeGreeting.setText("Xin chào GUEST 👋");
+            tvHomeAvatar.setText("GU");
             btnHeaderLogin.setOnClickListener(v ->
                     startActivity(new Intent(requireContext(), LoginActivity.class))
             );
@@ -124,16 +129,31 @@ public class HomeFragment extends Fragment {
             @Override
             public void onSuccess(List<Festival> result) {
                 progressHome.setVisibility(View.GONE);
-                rvRecommended.setAdapter(new RecommendedFestivalAdapter(result, HomeFragment.this::openDetail));
-                rvFeatured.setAdapter(new FeaturedFestivalAdapter(result, bookmarkService, HomeFragment.this::openDetail));
+                rvRecommended.setAdapter(new RecommendedFestivalAdapter(sortByInterest(result), HomeFragment.this::openDetail));
+                featuredAdapter = new FeaturedFestivalAdapter(result, bookmarkService, HomeFragment.this::openDetail);
+                rvFeatured.setAdapter(featuredAdapter);
             }
 
             @Override
             public void onError(Exception e) {
                 progressHome.setVisibility(View.GONE);
-                Toast.makeText(requireContext(), "Lỗi tải lễ hội: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), "ERROR: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    // Recommend for u
+    private List<Festival> sortByInterest(List<Festival> source) {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null || user.getInterestedCat().isEmpty()) return source;
+        List<Festival> sorted = new java.util.ArrayList<>(source);
+        java.util.Collections.sort(sorted, (a, b) -> {
+            boolean ia = a.getCat() != null && user.getInterestedCat().contains(a.getCat());
+            boolean ib = b.getCat() != null && user.getInterestedCat().contains(b.getCat());
+            if (ia != ib) return ia ? -1 : 1;
+            return Long.compare(a.getStartDate(), b.getStartDate());
+        });
+        return sorted;
     }
 
     private void openDetail(Festival fes) {

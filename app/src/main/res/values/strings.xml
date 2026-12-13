@@ -66,4 +66,17 @@
     <string name="sample_place">📍 Lâm Đồng</string>
     <string name="saved_login">Lưu thông tin đăng nhập</string>
     <string name="forgot_pass">Quên mật khẩu?</string>
+    <string name="detail_activities">Hoạt động nổi bật</string>
+    <string name="detail_news">Tin tức liên quan</string>
+    <string name="detail_related">Lễ hội liên quan</string>
+    <string name="bookmark_save">Lưu yêu thích</string>
+    <string name="accept">Tham gia</string>
+    <string name="decline">Từ chối</string>
+    <string name="start_date">Ngày bắt đầu</string>
+    <string name="end_date">Ngày kết thúc</string>
+    <string name="place_name">Tên địa điểm (VD: Quảng trường Lâm Viên)</string>
+    <string name="latitude">Vĩ độ (VD: 11.9404)</string>
+    <string name="longitude">Kinh độ (VD: 108.4583)</string>
+    <string name="activities_hint">Hoạt động: mỗi dòng một mục, dạng "Tên | Mô tả (tuỳ chọn)"</string>
+    <string name="back">Quay lại</string>
 </resources>
