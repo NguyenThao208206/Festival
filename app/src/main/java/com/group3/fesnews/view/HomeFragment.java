@@ -86,7 +86,7 @@ public class HomeFragment extends Fragment {
         Account user = SessionManager.getInstance().getCurrentUser();
         if (user == null) {
             btnHeaderLogin.setVisibility(View.VISIBLE);
-            tvHomeGreeting.setText("Xin chào, Khách 👋");
+            tvHomeGreeting.setText("Xin chào Bạn mới 👋");
             tvHomeAvatar.setText("KH");
             btnHeaderLogin.setOnClickListener(v ->
                     startActivity(new Intent(requireContext(), LoginActivity.class))

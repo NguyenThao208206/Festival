@@ -64,4 +64,6 @@
     <string name="category_header">Văn hóa và Truyền thống</string>
     <string name="fes_header">Festival Hoa Đà Lạt</string>
     <string name="sample_place">📍 Lâm Đồng</string>
+    <string name="saved_login">Lưu thông tin đăng nhập</string>
+    <string name="forgot_pass">Quên mật khẩu?</string>
 </resources>
