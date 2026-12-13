@@ -2,65 +2,71 @@ package com.group3.fesnews.view;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.TextView;
+import android.view.View;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import com.google.android.material.textfield.TextInputEditText;
-import com.group3.fesnews.R;
 import com.group3.fesnews.controller.AccountService;
 import com.group3.fesnews.controller.SessionManager;
+import com.group3.fesnews.databinding.ActivityLoginBinding;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 
 public class LoginActivity extends AppCompatActivity {
-    private final AccountService accountService = new AccountService();
+    private ActivityLoginBinding binding;
+    private AccountService accountService;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
+        accountService = new AccountService(this);
         if (SessionManager.getInstance().isLoggedIn()) {
-            startActivity(new Intent(this, MainActivity.class));
-            finish();
+            navigateToMain();
             return;
         }
 
-        setContentView(R.layout.activity_login);
+        binding = ActivityLoginBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
-        TextInputEditText edtUsername = findViewById(R.id.edtLoginUsername);
-        TextInputEditText edtPassword = findViewById(R.id.edtLoginPassword);
-        Button btnLogin = findViewById(R.id.btnLogin);
-        TextView tvGoToRegister = findViewById(R.id.tvGoToRegister);
+        binding.btnGoogleLogin.setVisibility(View.GONE);
 
-        btnLogin.setOnClickListener(v -> {
-            String username = edtUsername.getText() != null ? edtUsername.getText().toString().trim() : "";
-            String password = edtPassword.getText() != null ? edtPassword.getText().toString().trim() : "";
+        binding.btnLogin.setOnClickListener(v -> {
+            String email = binding.edtEmail.getText() != null
+                    ? binding.edtEmail.getText().toString().trim() : "";
+            String password = binding.edtPassword.getText() != null
+                    ? binding.edtPassword.getText().toString().trim() : "";
 
-            if (username.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!", Toast.LENGTH_SHORT).show();
+            if (email.isEmpty() || password.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập đầy đủ email và mật khẩu!", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            accountService.login(username, password, new Callback<Account>() {
+            binding.btnLogin.setEnabled(false);
+            accountService.login(email, password, new Callback<Account>() {
                 @Override
-                public void onSuccess(Account account) {
-                    Toast.makeText(LoginActivity.this, "Chào mừng " + account.getName() + "!", Toast.LENGTH_SHORT).show();
-                    if (account.getInterestedCat().isEmpty()) {
-                        startActivity(new Intent(LoginActivity.this, SelectTopicActivity.class));
-                    } else {
-                        startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                    }
-                    finish();
+                public void onSuccess(Account result) {
+                    binding.btnLogin.setEnabled(true);
+                    Toast.makeText(LoginActivity.this, "Chào mừng " + result.getName(), Toast.LENGTH_SHORT).show();
+                    navigateToMain();
                 }
 
                 @Override
                 public void onError(Exception e) {
+                    binding.btnLogin.setEnabled(true);
                     Toast.makeText(LoginActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
                 }
             });
         });
 
-        tvGoToRegister.setOnClickListener(v -> startActivity(new Intent(this, RegisterActivity.class)));
+        binding.tvGoToRegister.setOnClickListener(v -> {
+            startActivity(new Intent(this, RegisterActivity.class));
+            finish();
+        });
+    }
+
+    private void navigateToMain() {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

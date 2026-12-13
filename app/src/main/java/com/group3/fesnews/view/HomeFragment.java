@@ -1,112 +1,144 @@
-﻿package com.group3.fesnews.view;
+package com.group3.fesnews.view;
 
-import android.app.AlertDialog;
-import android.content.res.ColorStateList;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.group3.fesnews.R;
 import com.group3.fesnews.controller.BookmarkService;
-import com.group3.fesnews.controller.InvitationService;
-import com.group3.fesnews.controller.NotificationService;
+import com.group3.fesnews.controller.FeaturedFestivalAdapter;
+import com.group3.fesnews.controller.FesService;
+import com.group3.fesnews.controller.RecommendedFestivalAdapter;
 import com.group3.fesnews.controller.SessionManager;
+import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Account;
-import com.group3.fesnews.model.Invitation;
-import com.group3.fesnews.model.Status;
+import com.group3.fesnews.model.CategoryEnum;
+import com.group3.fesnews.model.Festival;
+import com.group3.fesnews.model.FilterCriteria;
+
+import java.util.List;
 
 public class HomeFragment extends Fragment {
+    private TextView tvHomeAvatar, tvHomeGreeting;
+    private MaterialButton btnHeaderLogin;
+    private ProgressBar progressHome;
+    private RecyclerView rvRecommended, rvFeatured;
+    private ChipGroup chipGroupCategories;
+
+    private final FesService fesService = new FesService(new FirebaseFesRepo());
     private final BookmarkService bookmarkService = new BookmarkService();
-    private final NotificationService notificationService = new NotificationService();
-    private final InvitationService invitationService = new InvitationService();
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
-        Account currentUser = SessionManager.getInstance().getCurrentUser();
-        String userId = currentUser != null ? currentUser.getUid() : "guest";
-        String fesId = "fes_kate_01";
-        String fesName = "Lễ hội Katê Ninh Thuận";
+        tvHomeAvatar = view.findViewById(R.id.tv_home_avatar);
+        tvHomeGreeting = view.findViewById(R.id.tv_home_greeting);
+        btnHeaderLogin = view.findViewById(R.id.btn_header_login);
+        progressHome = view.findViewById(R.id.progress_home);
+        rvRecommended = view.findViewById(R.id.rv_recommended_festivals);
+        rvFeatured = view.findViewById(R.id.rv_featured_festivals);
+        chipGroupCategories = view.findViewById(R.id.chip_group_home_categories);
 
-        TextView tvWelcomeUser = view.findViewById(R.id.tvWelcomeUser);
-        ImageButton btnFavorite = view.findViewById(R.id.btnFavorite);
-        Button btnJoinEvent = view.findViewById(R.id.btnJoinEvent);
-        Button btnInviteFriend = view.findViewById(R.id.btnInviteFriend);
+        rvRecommended.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvFeatured.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        tvWelcomeUser.setText("Xin chào, " + (currentUser != null ? currentUser.getName() : "Bạn") + "!");
-
-        int purpleColor = ContextCompat.getColor(requireContext(), R.color.purple_primary);
-        int lightPurple = ContextCompat.getColor(requireContext(), R.color.purple_light_bg);
-        int whiteColor = ContextCompat.getColor(requireContext(), R.color.white);
-
-        btnFavorite.setOnClickListener(v -> {
-            boolean isFav = bookmarkService.toggleBookmark(userId, fesId);
-            if (isFav) {
-                btnFavorite.setImageResource(android.R.drawable.btn_star_big_on);
-                Toast.makeText(requireContext(), "Đã thêm vào danh sách yêu thích", Toast.LENGTH_SHORT).show();
-            } else {
-                btnFavorite.setImageResource(android.R.drawable.btn_star_big_off);
-                Toast.makeText(requireContext(), "Đã bỏ khỏi danh sách yêu thích", Toast.LENGTH_SHORT).show();
+        view.findViewById(R.id.btn_home_search).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).switchToTab(R.id.search);
             }
         });
 
-        btnJoinEvent.setOnClickListener(v -> {
-            boolean isJoined = notificationService.toggleEventReminder(requireContext(), userId, fesId, fesName);
-            if (isJoined) {
-                btnJoinEvent.setText("Đã tham gia ✓");
-                btnJoinEvent.setBackgroundTintList(ColorStateList.valueOf(lightPurple));
-                btnJoinEvent.setTextColor(purpleColor);
-            } else {
-                btnJoinEvent.setText("Tham gia");
-                btnJoinEvent.setBackgroundTintList(ColorStateList.valueOf(purpleColor));
-                btnJoinEvent.setTextColor(whiteColor);
+        view.findViewById(R.id.btn_home_search).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).switchToTab(R.id.search);
             }
         });
 
-        btnInviteFriend.setOnClickListener(v -> {
-            EditText inputEmail = new EditText(requireContext());
-            inputEmail.setHint("Nhập email bạn bè muốn mời...");
-            inputEmail.setTextColor(purpleColor);
-            inputEmail.setPadding(48, 32, 48, 32);
-
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Mời bạn bè tham gia lễ hội")
-                    .setMessage("Gửi lời mời tham gia " + fesName + " qua email:")
-                    .setView(inputEmail)
-                    .setPositiveButton("Gửi lời mời", (dialog, which) -> {
-                        String friendEmail = inputEmail.getText().toString().trim();
-                        if (friendEmail.isEmpty()) {
-                            Toast.makeText(requireContext(), "Vui lòng nhập email!", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Invitation invitation = new Invitation(
-                                    "inv_" + System.currentTimeMillis(),
-                                    fesId,
-                                    fesName,
-                                    System.currentTimeMillis() + 86400000L * 7,
-                                    userId,
-                                    currentUser != null ? currentUser.getName() : "Người dùng",
-                                    friendEmail,
-                                    Status.PENDING.name()
-                            );
-                            invitationService.sendInvitation(invitation, null);
-                            Toast.makeText(requireContext(), "Đã gửi lời mời tới " + friendEmail, Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .setNegativeButton("Hủy", null)
-                    .show();
-        });
-
+        setupCategoryChips();
+        loadFestivals(null);
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateHeaderAuthState();
+    }
+
+    private void updateHeaderAuthState() {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null) {
+            btnHeaderLogin.setVisibility(View.VISIBLE);
+            tvHomeGreeting.setText("Xin chào, Khách 👋");
+            tvHomeAvatar.setText("KH");
+            btnHeaderLogin.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), LoginActivity.class))
+            );
+        } else {
+            btnHeaderLogin.setVisibility(View.GONE);
+            tvHomeGreeting.setText("Xin chào, " + user.getName() + " 👋");
+            String initials = user.getName() != null && !user.getName().isEmpty()
+                    ? user.getName().substring(0, 1).toUpperCase() : "US";
+            tvHomeAvatar.setText(initials);
+        }
+    }
+
+    private void setupCategoryChips() {
+        Chip allChip = new Chip(requireContext());
+        allChip.setText("Tất cả");
+        allChip.setCheckable(true);
+        allChip.setChecked(true);
+        allChip.setOnClickListener(v -> loadFestivals(null));
+        chipGroupCategories.addView(allChip);
+
+        for (CategoryEnum cat : CategoryEnum.values()) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(cat.getDisplayName());
+            chip.setCheckable(true);
+            chip.setOnClickListener(v -> loadFestivals(cat));
+            chipGroupCategories.addView(chip);
+        }
+    }
+
+    private void loadFestivals(@Nullable CategoryEnum category) {
+        progressHome.setVisibility(View.VISIBLE);
+        FilterCriteria crit = new FilterCriteria.Builder().setCategory(category).build();
+        fesService.getFestivals(crit, new Callback<List<Festival>>() {
+            @Override
+            public void onSuccess(List<Festival> result) {
+                progressHome.setVisibility(View.GONE);
+                rvRecommended.setAdapter(new RecommendedFestivalAdapter(result, HomeFragment.this::openDetail));
+                rvFeatured.setAdapter(new FeaturedFestivalAdapter(result, bookmarkService, HomeFragment.this::openDetail));
+            }
+
+            @Override
+            public void onError(Exception e) {
+                progressHome.setVisibility(View.GONE);
+                Toast.makeText(requireContext(), "Lỗi tải lễ hội: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void openDetail(Festival fes) {
+        Intent intent = new Intent(requireContext(), FestivalDetailActivity.class);
+        intent.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, fes.getId());
+        startActivity(intent);
     }
 }

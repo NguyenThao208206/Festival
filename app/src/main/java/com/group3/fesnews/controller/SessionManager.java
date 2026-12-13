@@ -6,8 +6,7 @@ public class SessionManager {
     private static SessionManager instance;
     private Account currentUser;
 
-    private SessionManager() {
-    }
+    private SessionManager() {}
 
     public static synchronized SessionManager getInstance() {
         if (instance == null) {
@@ -30,5 +29,9 @@ public class SessionManager {
 
     public boolean isLoggedIn() {
         return currentUser != null;
+    }
+
+    public boolean isAdmin() {
+        return currentUser != null && currentUser.isAdmin();
     }
 }

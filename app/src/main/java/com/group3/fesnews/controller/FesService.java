@@ -1,14 +1,16 @@
 package com.group3.fesnews.controller;
 
 import android.content.Context;
+import android.content.Intent;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.db.FestivalRepository;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
-import com.group3.fesnews.model.Invitation;
-import com.group3.fesnews.model.News;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class FesService {
     private final FestivalRepository fesRepo;
@@ -17,7 +19,6 @@ public class FesService {
         this.fesRepo = fesRepo;
     }
 
-    // Forward to repo
     public void getFestivals(FilterCriteria crit, Callback<List<Festival>> callback) {
         fesRepo.getFestivals(crit, callback);
     }
@@ -43,6 +44,22 @@ public class FesService {
     }
 
     public void shareFestival(Context context, Festival festival) {
-        // TODO
+        if (context == null || festival == null) return;
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+        String dateStr = sdf.format(new Date(festival.getStartDate()));
+        String province = (festival.getLocation() != null && festival.getLocation().getAddress() != null)
+                ? festival.getLocation().getAddress().getProvince() : "Việt Nam";
+
+        String shareBody = "🎉 Khám phá lễ hội: " + festival.getName() + "\n"
+                + "📍 Địa điểm: " + province + "\n"
+                + "📅 Thời gian: " + dateStr + "\n\n"
+                + (festival.getDescription() != null ? festival.getDescription() : "")
+                + "\n— Chia sẻ từ ứng dụng FesNews";
+
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("text/plain");
+        sendIntent.putExtra(Intent.EXTRA_SUBJECT, festival.getName());
+        sendIntent.putExtra(Intent.EXTRA_TEXT, shareBody);
+        context.startActivity(Intent.createChooser(sendIntent, "Chia sẻ lễ hội qua"));
     }
 }

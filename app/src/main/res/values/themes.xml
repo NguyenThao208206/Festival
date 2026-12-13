@@ -1,9 +1,23 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Fesnews" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
-    </style>
+<!-- Base application theme. -->
+<style name="Base.Theme.Fesnews" parent="Theme.Material3.DayNight.NoActionBar">
+    <item name="colorPrimary">@color/purple_primary</item>
+    <item name="colorOnPrimary">@color/white</item>
+    <item name="colorPrimaryContainer">@color/purple_light_bg</item>
+    <item name="colorOnPrimaryContainer">@color/purple_dark</item>
 
-    <style name="Theme.Fesnews" parent="Base.Theme.Fesnews" />
+    <item name="android:colorBackground">@color/bg_surface</item>
+    <item name="colorSurface">@color/white</item>
+    <item name="colorSurfaceContainer">@color/bg_surface</item>
+
+    <item name="colorOnSurface">@color/text_primary</item>
+    <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+    <item name="android:textColorPrimary">@color/text_primary</item>
+    <item name="android:textColorSecondary">@color/text_secondary</item>
+
+    <item name="colorOutline">@color/purple_border</item>
+    <item name="colorOutlineVariant">@color/divider_gray</item>
+</style>
+
+<style name="Theme.Fesnews" parent="Base.Theme.Fesnews" />
 </resources>

@@ -1,5 +1,7 @@
-﻿package com.group3.fesnews.view;
+package com.group3.fesnews.view;
 
+import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
@@ -7,44 +9,64 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.AccountService;
 import com.group3.fesnews.controller.SessionManager;
+import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.CategoryEnum;
-import java.util.List;
 
 public class ProfileFragment extends Fragment {
+    private LinearLayout layoutGuestProfile, layoutUserProfile;
+    private TextView tvProfileName, tvProfileUsername;
     private ChipGroup chipGroupProfile;
+    private AccountService accountService;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_profile, container, false);
+        accountService = new AccountService(requireContext());
 
-        TextView tvProfileName = view.findViewById(R.id.tvProfileName);
-        TextView tvProfileUsername = view.findViewById(R.id.tvProfileUsername);
-        TextView tvEditTopics = view.findViewById(R.id.tvEditTopics);
-        Button btnLogout = view.findViewById(R.id.btnLogout);
-        chipGroupProfile = view.findViewById(R.id.chipGroupProfileTopics);
+        layoutGuestProfile = view.findViewById(R.id.layout_guest_profile);
+        layoutUserProfile = view.findViewById(R.id.layout_user_profile);
+        tvProfileName = view.findViewById(R.id.tv_profile_name);
+        tvProfileUsername = view.findViewById(R.id.tv_profile_username);
+        chipGroupProfile = view.findViewById(R.id.chip_group_profile_topics);
 
-        Account user = SessionManager.getInstance().getCurrentUser();
-        tvProfileName.setText(user != null ? user.getName() : "Khách");
-        tvProfileUsername.setText(user != null ? user.getUsername() : "");
+        Button btnProfileGoLogin = view.findViewById(R.id.btn_profile_go_login);
+        Button btnEditProfile = view.findViewById(R.id.btn_edit_profile);
+        Button btnChangePassword = view.findViewById(R.id.btn_change_password);
+        Button btnLogout = view.findViewById(R.id.btn_logout);
 
-        tvEditTopics.setOnClickListener(v -> startActivity(new Intent(requireContext(), SelectTopicActivity.class)));
+        btnProfileGoLogin.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), LoginActivity.class))
+        );
+
+        btnEditProfile.setOnClickListener(v -> showEditNameDialog());
+        btnChangePassword.setOnClickListener(v -> showChangePasswordDialog());
 
         btnLogout.setOnClickListener(v -> {
-            SessionManager.getInstance().logout();
-            Intent intent = new Intent(requireContext(), LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            accountService.logout();
+            Toast.makeText(requireContext(), "Đã đăng xuất về chế độ Khách", Toast.LENGTH_SHORT).show();
+            refreshUI();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).onResume(); // Hide admin
+            }
         });
 
         return view;
@@ -53,18 +75,31 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        loadSelectedTopics();
+        refreshUI();
     }
 
-    private void loadSelectedTopics() {
+    @SuppressLint("SetTextI18n")
+    private void refreshUI() {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null) {
+            layoutGuestProfile.setVisibility(View.VISIBLE);
+            layoutUserProfile.setVisibility(View.GONE);
+        } else {
+            layoutGuestProfile.setVisibility(View.GONE);
+            layoutUserProfile.setVisibility(View.VISIBLE);
+            tvProfileName.setText(user.getName());
+            tvProfileUsername.setText("@" + user.getUsername() + " • " + user.getEmail());
+            loadSelectedTopics(user);
+        }
+    }
+
+    private void loadSelectedTopics(Account user) {
         chipGroupProfile.removeAllViews();
         int purpleColor = ContextCompat.getColor(requireContext(), R.color.purple_primary);
         int lightPurple = ContextCompat.getColor(requireContext(), R.color.purple_light_bg);
 
-        Account user = SessionManager.getInstance().getCurrentUser();
-        if (user != null) {
-            List<CategoryEnum> topics = user.getInterestedCat();
-            for (CategoryEnum cat : topics) {
+        if (user.getInterestedCat() != null) {
+            for (CategoryEnum cat : user.getInterestedCat()) {
                 Chip chip = new Chip(requireContext());
                 chip.setText(cat.getDisplayName());
                 chip.setClickable(false);
@@ -75,5 +110,62 @@ public class ProfileFragment extends Fragment {
                 chipGroupProfile.addView(chip);
             }
         }
+    }
+
+    private void showEditNameDialog() {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        EditText edtName = new EditText(requireContext());
+        edtName.setText(user.getName());
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Cập nhật tên hiển thị")
+                .setView(edtName)
+                .setPositiveButton("Lưu", (dialog, which) -> {
+                    String newName = edtName.getText().toString().trim();
+                    if (!newName.isEmpty()) {
+                        accountService.updateProfile(newName, user.getAvatarUrl(), new Callback<Account>() {
+                            @Override
+                            public void onSuccess(Account result) {
+                                refreshUI();
+                                Toast.makeText(requireContext(), "Đã cập nhật thông tin!", Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onError(Exception e) {
+                                Toast.makeText(requireContext(), "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void showChangePasswordDialog() {
+        FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (fbUser == null) return;
+
+        EditText edtNewPass = new EditText(requireContext());
+        edtNewPass.setHint("Nhập mật khẩu mới (tối thiểu 6 ký tự)");
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Đổi mật khẩu")
+                .setView(edtNewPass)
+                .setPositiveButton("Xác nhận", (dialog, which) -> {
+                    String newPass = edtNewPass.getText().toString().trim();
+                    if (newPass.length() < 6) {
+                        Toast.makeText(requireContext(), "Mật khẩu phải từ 6 ký tự!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    fbUser.updatePassword(newPass)
+                            .addOnSuccessListener(unused ->
+                                    Toast.makeText(requireContext(), "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show())
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(requireContext(), "Lỗi (hoặc tài khoản Google không dùng mật khẩu): " + e.getMessage(), Toast.LENGTH_LONG).show());
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 }

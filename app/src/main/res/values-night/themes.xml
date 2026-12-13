@@ -1,7 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Fesnews" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">#A78BFA</item>
+        <item name="colorOnPrimary">#1F1B2E</item>
+        <item name="colorPrimaryContainer">#2E2147</item>
+        <item name="colorOnPrimaryContainer">#EDE9FE</item>
+
+        <item name="android:colorBackground">#121018</item>
+        <item name="colorSurface">#1E1B29</item>
+        <item name="colorSurfaceContainer">#262234</item>
+
+        <item name="colorOnSurface">#F3F4F6</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary_dark</item>
+        <item name="android:textColorPrimary">#F3F4F6</item>
+        <item name="android:textColorSecondary">@color/text_secondary_dark</item>
+
+        <item name="colorOutline">#4B4463</item>
+        <item name="colorOutlineVariant">#2E2A3B</item>
     </style>
 </resources>

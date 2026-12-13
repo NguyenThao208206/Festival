@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:title="Trang chủ"
-          android:icon="@drawable/baseline_home_24"
-          android:id="@+id/home"/>
-    <item android:title="Tra cứu"
-          android:icon="@drawable/baseline_search_24"
-          android:id="@+id/search"/>
-    <item android:title="Sự kiện"
-          android:icon="@drawable/baseline_event_note_24"
-          android:id="@+id/event"/>
-    <item android:title="Cá nhân"
-          android:icon="@drawable/baseline_account_circle_24"
-          android:id="@+id/personalize"/>
+    <item
+            android:id="@+id/home"
+            android:icon="@drawable/baseline_home_24"
+            android:title="Trang chủ" />
+    <item
+            android:id="@+id/search"
+            android:icon="@drawable/baseline_search_24"
+            android:title="Tra cứu" />
+    <item
+            android:id="@+id/event"
+            android:icon="@drawable/baseline_event_note_24"
+            android:title="Sự kiện" />
+    <item
+            android:id="@+id/profile"
+            android:icon="@drawable/baseline_account_circle_24"
+            android:title="Cá nhân" />
+    <item
+            android:id="@+id/admin"
+            android:icon="@android:drawable/ic_menu_manage"
+            android:title="Quản trị"
+            android:visible="false" />
 </menu>

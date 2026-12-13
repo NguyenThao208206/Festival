@@ -1,4 +1,4 @@
-﻿package com.group3.fesnews.model;
+package com.group3.fesnews.model;
 
 public enum CategoryEnum {
     TRADITIONAL("Truyền thống"),
