@@ -19,27 +19,119 @@ public class FesService {
         this.fesRepo = fesRepo;
     }
 
-    public void getFestivals(FilterCriteria crit, Callback<List<Festival>> callback) {
-        fesRepo.getFestivals(crit, callback);
+    // 1. Lấy danh sách lễ hội theo điều kiện lọc
+     public void getFestivals(
+            FilterCriteria criteria,
+            Callback<List<Festival>> callback) {
+
+        if (criteria == null) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Tiêu chí tìm kiếm không được null."
+                    )
+            );
+            return;
+        }
+
+        if (!criteria.isValidDateRange()) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Khoảng thời gian tìm kiếm không hợp lệ."
+                    )
+            );
+            return;
+        }
+
+        fesRepo.getFestivals(criteria, callback);
     }
 
+    // 2. Lấy lễ hội theo ID
     public void getFestivalById(String id, Callback<Festival> callback) {
+        if (id == null || id.trim().isEmpty()) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Festival ID không hợp lệ"
+                    )
+            );
+            return;
+        }
+
         fesRepo.getFestivalById(id, callback);
     }
 
-    public void getRelatedFestivals(Festival festival, Callback<List<Festival>> callback) {
+    // 3. Lấy danh sách lễ hội liên quan
+    public void getRelatedFestivals(Festival festival,Callback<List<Festival>> callback) {
+        if (festival == null) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Festival không được null"
+                    )
+            );
+            return;
+        }
+
         fesRepo.getRelatedFestivals(festival, callback);
     }
 
     public void addFestival(Festival festival, Callback<Void> callback) {
+        if (festival == null) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Festival không được null"
+                    )
+            );
+            return;
+        }
+
+        if (festival.getStartDate() > festival.getEndDate()) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Ngày bắt đầu không được lớn hơn ngày kết thúc"
+                    )
+            );
+            return;
+        }
+
         fesRepo.addFestival(festival, callback);
     }
 
-    public void updateFestival(Festival festival, Callback<Void> callback) {
+    // 5. Cập nhật lễ hội
+    public void updateFestival(Festival festival,Callback<Void> callback) {
+        if (festival == null ||
+                festival.getId() == null ||
+                festival.getId().trim().isEmpty()) {
+
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Thông tin Festival không hợp lệ"
+                    )
+            );
+            return;
+        }
+
+        if (festival.getStartDate() > festival.getEndDate()) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Ngày bắt đầu không được lớn hơn ngày kết thúc"
+                    )
+            );
+            return;
+        }
+
         fesRepo.updateFestival(festival, callback);
     }
 
+    // 6. Xóa lễ hội
     public void deleteFestival(String id, Callback<Void> callback) {
+        if (id == null || id.trim().isEmpty()) {
+            callback.onError(
+                    new IllegalArgumentException(
+                            "Festival ID không hợp lệ"
+                    )
+            );
+            return;
+        }
+
         fesRepo.deleteFestival(id, callback);
     }
 

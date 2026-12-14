@@ -57,11 +57,17 @@ public class FestivalDetailActivity extends AppCompatActivity {
     private TextView tvActivitiesHeader, tvNewsHeader, tvRelatedHeader;
     private RecyclerView rvRelated;
     private MaterialButton btnBookmark, btnReminder;
+    
+    private WorkScheduler workScheduler;
+    private Festival festival;
+    private String currentAccountId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_festival_detail);
+
+        workScheduler = new WorkScheduler(this);
 
         String fesId = getIntent().getStringExtra(EXTRA_FESTIVAL_ID);
         if (fesId == null) {
@@ -322,5 +328,23 @@ public class FestivalDetailActivity extends AppCompatActivity {
                 .setNegativeButton("Để sau", null)
                 .show();
         return false;
+    }
+
+    // Khi người dùng bật nhắc lịch
+    private void enableReminder() {
+        workScheduler.scheduleAllReminders(
+                currentAccountId,
+                festival.getId(),
+                festival.getName(),
+                festival.getStartDate()
+        );
+    }
+
+    // Khi người dùng tắt nhắc lịch
+    private void disableReminder() {
+        workScheduler.cancelReminder(
+                currentAccountId,
+                festival.getId()
+        );
     }
 }

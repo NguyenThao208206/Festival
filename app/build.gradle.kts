@@ -65,4 +65,8 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play.services.auth)
     implementation(libs.googleid)
+
+    //  WorkManager
+    implementation(androidx.work:work-runtime:2.10.1)
+    implementation(androidx.room:room-runtime:2.7.0)
 }

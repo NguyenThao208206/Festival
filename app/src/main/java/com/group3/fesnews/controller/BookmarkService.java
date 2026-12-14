@@ -6,21 +6,122 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class BookmarkService {
-    private BookmarkDao bookmarkDao;
-    private static final Set<String> bookmarkedFesIds = new HashSet<>();
 
-    public boolean toggleBookmark(Context ctx, String accountId, String fesId) {
-        String key = accountId + "_" + fesId;
-        if (bookmarkedFesIds.contains(key)) {
-            bookmarkedFesIds.remove(key);
-            return false;
-        } else {
-            bookmarkedFesIds.add(key);
-            return true;
-        }
+    private final BookmarkDao bookmarkDao;
+
+
+    private final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
+
+    private final Handler mainHandler =
+            new Handler(Looper.getMainLooper());
+
+    public BookmarkService(BookmarkDao bookmarkDao) {
+        this.bookmarkDao = bookmarkDao;
     }
 
-    public boolean isBookmarked(String accountId, String fesId) {
-        return bookmarkedFesIds.contains(accountId + "_" + fesId);
+
+    public void addBookmark(
+            String accountId,
+            String festivalId,
+            Callback<Boolean> callback) {
+
+        executor.execute(() -> {
+            try {
+                Bookmark bookmark = new Bookmark(
+                        UUID.randomUUID().toString(),
+                        accountId,
+                        festivalId,
+                        System.currentTimeMillis()
+                );
+
+                long result = bookmarkDao.insert(bookmark);
+
+                boolean success = result != -1;
+
+                mainHandler.post(() ->
+                        callback.onSuccess(success)
+                );
+
+            } catch (Exception e) {
+                mainHandler.post(() ->
+                        callback.onError(e)
+                );
+            }
+        });
+    }
+
+    public void removeBookmark(
+            String accountId,
+            String festivalId,
+            Callback<Boolean> callback) {
+
+        executor.execute(() -> {
+            try {
+                int rows = bookmarkDao.delete(
+                        accountId, festivalId
+                );
+
+                boolean success = rows > 0;
+
+                mainHandler.post(() ->
+                        callback.onSuccess(success)
+                );
+
+            } catch (Exception e) {
+                mainHandler.post(() ->
+                        callback.onError(e)
+                );
+            }
+        });
+    }
+
+    public void getBookmarksByAccount(
+            String accountId,
+            Callback<List<Bookmark>> callback) {
+
+        executor.execute(() -> {
+            try {
+                List<Bookmark> bookmarks =
+                        bookmarkDao.getByAccount(accountId);
+
+                mainHandler.post(() ->
+                        callback.onSuccess(bookmarks)
+                );
+
+            } catch (Exception e) {
+                mainHandler.post(() ->
+                        callback.onError(e)
+                );
+            }
+        });
+    }
+
+    public void isBookmarked(
+            String accountId,
+            String festivalId,
+            Callback<Boolean> callback) {
+
+        executor.execute(() -> {
+            try {
+                boolean exists =
+                        bookmarkDao.isBookmarked(
+                                accountId, festivalId
+                        ) > 0;
+
+                mainHandler.post(() ->
+                        callback.onSuccess(exists)
+                );
+
+            } catch (Exception e) {
+                mainHandler.post(() ->
+                        callback.onError(e)
+                );
+            }
+        });
+    }
+
+    public void shutdown() {
+        executor.shutdown();
     }
 }
